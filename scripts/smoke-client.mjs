@@ -314,8 +314,16 @@ const dataOf = (frame) => {
   const hostSetting = await rpc('settings.update', { vaultPath: current?.vaultPath }, token)
   ok('roles: re-homing the machine is refused to a signed-in person over the network',
     hostSetting.json?.ok === false && hostSetting.status === 403, JSON.stringify(hostSetting.json).slice(0, 200))
-  ok('roles: and the refusal names the field rather than being generic',
-    hostSetting.json?.error?.data?.hostFields?.includes('vaultPath'), JSON.stringify(hostSetting.json?.error?.data))
+  if (state === 'approved') {
+    ok('roles: and the refusal names the field rather than being generic',
+      hostSetting.json?.error?.data?.hostFields?.includes('vaultPath'), JSON.stringify(hostSetting.json?.error?.data))
+  } else {
+    // The account gate answers before the host-settings rule is ever reached,
+    // so an unapproved caller is told its state, not which field it touched.
+    // A fresh board (every ci-smoke) always takes this path.
+    ok('roles: an unapproved caller is refused by the gate before the field is considered',
+      hostSetting.json?.error?.data?.accountState === state, JSON.stringify(hostSetting.json?.error?.data))
+  }
 
   const membership = await rpc('accounts.list', undefined, token)
   ok('roles: membership is refused to a signed-in person over the network',
