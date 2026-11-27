@@ -187,6 +187,24 @@ src/renderer  react ui: force-graph canvas, lists, warp boards, review rooms,
 scripts       smoke.mjs — full agent API exercise
               smoke-client.mjs — the thin-client surface
               ci-smoke.mjs — both suites against a throwaway instance
+              release.mjs — deploy a gated commit to the server, then publish it
               db-*.mjs — backup, restore, driver parity, benchmark
               gen-design.mjs — DESIGN.md, exported and curated from the board
 ```
+
+## Check in and release
+
+Commit on any branch and CI gates it: secret scan, install, typecheck, build
+and the three smoke suites against a throwaway instance. A commit is checked in
+by being pushed to the hub, which the development clone's post-commit hook does.
+
+A release is a push to the `release` branch of a commit `main` already has:
+
+```
+git push hub main:release
+```
+
+CI gates that commit again and then runs `scripts/release.mjs`, which moves the
+server's checkout to it, rebuilds and restarts the served board (vault backed up
+first, previous image restored if the new one is not healthy), and only then
+pushes `main` and `release` to GitHub. GitHub is never pushed to by hand.
